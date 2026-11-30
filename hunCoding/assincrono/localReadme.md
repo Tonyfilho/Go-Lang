@@ -722,6 +722,7 @@ https://github.com/HunCoding/golang-basics/blob/main/errgroup/main.go
 # Erro encontrado: Get "https://x.comnn": dial tcp: lookup x.comnn: no such host
 
 ## O Exemplo04 É um codigo um pouco diferente mas complexo onde temos o uso errGroup
+
 # Tudo começa com Interface de Error, que gerencia os erros no ciclo do codigo
 
 /**Criaremos uma função de gerar Tasks de acertos ou erros aleatorios\*/
@@ -746,83 +747,149 @@ Total as tarefas concluidas: 10/20
 ## 1. O problema que errgroup resolve
 
 \*_Imagine que você dispara 20 tarefas ao mesmo tempo (20 goroutines). Cada uma pode:terminar com sucesso, ou terminar com erro. Sem ajuda, você teria que criar manualmente: um sync.WaitGroup para esperar todas terminarem, um canal (chan error) para cada goroutine reportar erro, uma variável protegida por mutex para saber se já houve erro, lógica para cancelar as outras quando uma falhar. O pacote golang.org/x/sync/errgroup junta tudo isso em uma única struct chamada errgroup.Group. Ele é basicamente:"Um WaitGroup que também captura o primeiro erro que aparecer e cancela o resto."_/
+
 # Imagem 01 Anatomia do ErrGroup do errGroup
 
 # Imagem 02 o que acontece por dentro(visão simplificada)
-/**g.Go(f) → executa f numa nova goroutine e registra essa goroutine no grupo (internamente chama wg.Add(1)).Quando f termina, o errgroup:chama wg.Done(),
-se f retornou um error != nil, guarda esse erro (só o primeiro, os demais são descartados).g.Wait() → bloqueia até que todas as goroutines chamem Done() (igual sync.WaitGroup.Wait()), e então devolve o erro guardado (ou nil)*/
-/**Ponto-chave para iniciante: g.Wait() NÃO para no primeiro erro. Ele espera todas as goroutines terminarem. Só devolve o erro depois. Se você quer parar as outras antes, precisa cancelar o contexto (é exatamente o que seu código faz com cancel()).**/
 
+/**g.Go(f) → executa f numa nova goroutine e registra essa goroutine no grupo (internamente chama wg.Add(1)).Quando f termina, o errgroup:chama wg.Done(),
+se f retornou um error != nil, guarda esse erro (só o primeiro, os demais são descartados).g.Wait() → bloqueia até que todas as goroutines chamem Done() (igual sync.WaitGroup.Wait()), e então devolve o erro guardado (ou nil)\*/
+/**Ponto-chave para iniciante: g.Wait() NÃO para no primeiro erro. Ele espera todas as goroutines terminarem. Só devolve o erro depois. Se você quer parar as outras antes, precisa cancelar o contexto (é exatamente o que seu código faz com cancel()).\*\*/
 
 # Imagem 03 Linha do tempo no main()
+
 # ctx, cancel := context.WithCancel(context.Background())
+
 # defer cancel()
+
 /**Cria um "sinal de parada". cancel() liga esse sinal. ctx.Done() é o canal que "acende" quando o sinal é ligado.**/
 
 # semaphore := make(chan struct{}, 5)
-/**Canal com buffer 5 = só 5 goroutines rodando ao mesmo tempo. As outras ficam bloqueadas tentando semaphore <- struct{}{}.*/
+
+/\*_Canal com buffer 5 = só 5 goroutines rodando ao mesmo tempo. As outras ficam bloqueadas tentando semaphore <- struct{}{}._/
 
 # var g errgroup.Group
+
 # var mu sync.Mutex
+
 # completedTasks := 0
-/**g agrupa as goroutines. mu protege completedTasks (porque 20 goroutines escrevem nele).*/
+
+/\*_g agrupa as goroutines. mu protege completedTasks (porque 20 goroutines escrevem nele)._/
+
 # Imagem 03B
-/**O loop dispara 20 goroutines de uma vez (todas entram no g).*/
-/**Mas o semáforo limita: no máximo 5 executam o trabalho ao mesmo tempo.*/
-/**i := i é necessário antes do Go 1.22 (loop var compartilhada).*/
 
-# Imagem 03C 
+/**O loop dispara 20 goroutines de uma vez (todas entram no g).\*/
+/**Mas o semáforo limita: no máximo 5 executam o trabalho ao mesmo tempo._/
+/\*\*i := i é necessário antes do Go 1.22 (loop var compartilhada)._/
 
-/**Se alguém já cancelou → sai rápido.*/
-/**Senão, executa a tarefa.*/
-/**Se a tarefa falha → cancela o contexto e retorna o erro (o errgroup guarda).*/
-/**Se ok → incrementa o contador com proteção do mutex.*/
+# Imagem 03C
+
+/**Se alguém já cancelou → sai rápido.\*/
+/**Senão, executa a tarefa._/
+/\*\*Se a tarefa falha → cancela o contexto e retorna o erro (o errgroup guarda)._/
+/\*_Se ok → incrementa o contador com proteção do mutex._/
 
 # Imagem 03D
-/**g.Wait() bloqueia até todas as 20 goroutines terminarem (as que ainda não começaram por causa do semáforo também esperam e terminam rápido, via ctx.Done()).*/
-/**Se qualquer uma falhou → err != nil (só o primeiro erro é retornado).*/
-/**Se todas passaram → nil.*/
+
+/**g.Wait() bloqueia até todas as 20 goroutines terminarem (as que ainda não começaram por causa do semáforo também esperam e terminam rápido, via ctx.Done()).\*/
+/**Se qualquer uma falhou → err != nil (só o primeiro erro é retornado)._/
+/\*\*Se todas passaram → nil._/
 
 ## Imagem 04 Resulmo mental (guarde isso)
 
-# Conceito	#      Papel
-g.Go(f): 	         "rode f em paralelo e me avise quando terminar"
-f retorna error:      É assim que a goroutine "reporta" falha
-g.Wait():	          "espere todas as goroutines do grupo terminarem; me dê o primeiro erro (ou nil)"
-ctx.Done() + cancel():	Mecanismo extra para avisar as outras a pararem antes de terminar naturalmente
-semaphore	:          Mecanismo separado para limitar quantas rodam ao mesmo tempo
-/*Wait() não cancela nada, não para nada. Ele só espera e coleta o primeiro erro. O cancelamento é papel do context.*/
+# Conceito # Papel
+
+g.Go(f): "rode f em paralelo e me avise quando terminar"
+f retorna error: É assim que a goroutine "reporta" falha
+g.Wait(): "espere todas as goroutines do grupo terminarem; me dê o primeiro erro (ou nil)"
+ctx.Done() + cancel(): Mecanismo extra para avisar as outras a pararem antes de terminar naturalmente
+semaphore : Mecanismo separado para limitar quantas rodam ao mesmo tempo
+/_Wait() não cancela nada, não para nada. Ele só espera e coleta o primeiro erro. O cancelamento é papel do context._/
 
 ## O Exemplo 04B Versão "limpa" equivalente (para comparar) com exemplo 04
-/**Note que sumiu o cancel() manual — errgroup.WithContext faz isso pra você.*/
+
+/\*_Note que sumiu o cancel() manual — errgroup.WithContext faz isso pra você._/
 
 # imagem 05 mostra um erro simulado entre a GoRoutine 03 e a 07
 
 ## O Exemplo 05 é o mesmo ou seria o mesmo codigo do Ex04 e 04B sem ErrGroup
 
 # O que você teve que fazer na mão (e o errgroup faz pra você)
-/*Passo manual	Equivalente no errgroup*/
-/*wg.Add(1) antes de cada go	g.Go(...) já faz*/
-/*defer wg.Done()	g.Go(...) já faz*/
-/*Criar errCh := make(chan error, N)	interno*/
-/*Enviar errCh <- err (e nil no sucesso)	return err / return nil*/
-/*Goroutine extra go func(){ wg.Wait(); close(errCh) }()	interno*/
-/*Loop for err := range errCh coletando o 1º erro	g.Wait() retorna direto*/
-/*Guardar firstErr com lógica de "só o primeiro"	interno*/
-/*Chamar cancel() quando falha	automático com errgroup.WithContext*/
+
+/_Passo manual Equivalente no errgroup_/
+/_wg.Add(1) antes de cada go g.Go(...) já faz_/
+/_defer wg.Done() g.Go(...) já faz_/
+/_Criar errCh := make(chan error, N) interno_/
+/_Enviar errCh <- err (e nil no sucesso) return err / return nil_/
+/_Goroutine extra go func(){ wg.Wait(); close(errCh) }() interno_/
+/_Loop for err := range errCh coletando o 1º erro g.Wait() retorna direto_/
+/_Guardar firstErr com lógica de "só o primeiro" interno_/
+/_Chamar cancel() quando falha automático com errgroup.WithContext_/
+
 # Ou seja: o errgroup é literalmente esse bloco de código empacotado numa struct. Nada de mágico.
-# imagem 06  Por que close(errCh) precisa de uma goroutine separada?
+
+# imagem 06 Por que close(errCh) precisa de uma goroutine separada?
+
 # imagem 07 O errgroup também tem esse "problema" do primeiro erro?
 
-
 ## Exemplo 06 ErrGroup e g.SetLimite()
+
 # imagem 08 g.SetLimit(n) (errgroup tem isso desde a v1.1.0 — substitui o semáforo!).
 
-/*limite de concorrência: substitui o chan struct{} semáforog.SetLimit(maxTasks)*/
+/_limite de concorrência: substitui o chan struct{} semáforog.SetLimit(maxTasks)_/
 
 # imagem 08B O que desapareceu em relação à versão do curso
-/**Diferente do semáforo manual (que bloqueava dentro da goroutine), o SetLimit bloqueia o loop principal quando já há N goroutines rodando:*/
-# imagem 08C
-/**Consequência: menos goroutines criadas ao mesmo tempo (mais leve), mas o loop for fica mais lento. No seu caso (20 tarefas) é irrelevante — mas vale saber.*/
 
-/**Sim, por um motivo sutil: quando uma tarefa falha, errgroup chama cancel(). As goroutines já rodando veem ctx.Done() no select e saem. As que ainda estão no loop esperando vaga (g.Go bloqueado) também são liberadas — mas vão executar a função e cair direto no case <-ctx.Done(): return ctx.Err(). Por isso o select no começo da função ainda faz sentido: evita chamar processTask à toa.*/
+/\*_Diferente do semáforo manual (que bloqueava dentro da goroutine), o SetLimit bloqueia o loop principal quando já há N goroutines rodando:_/
+
+# imagem 08C
+
+/\*_Consequência: menos goroutines criadas ao mesmo tempo (mais leve), mas o loop for fica mais lento. No seu caso (20 tarefas) é irrelevante — mas vale saber._/
+
+/\*_Sim, por um motivo sutil: quando uma tarefa falha, errgroup chama cancel(). As goroutines já rodando veem ctx.Done() no select e saem. As que ainda estão no loop esperando vaga (g.Go bloqueado) também são liberadas — mas vão executar a função e cair direto no case <-ctx.Done(): return ctx.Err(). Por isso o select no começo da função ainda faz sentido: evita chamar processTask à toa._/
+
+# imagem 09 resulmo
+
+/\*_A lógica de negócio (processTask, contador, mensagens) é idêntica nas três. A diferença é só quanto encanamento você escreve à mão. É exatamente esse o valor do errgroup: você foca na tarefa, ele cuida da orquestração._/
+
+# Quando não usar SetLimit
+
+/**Se você quer que todas as 20 goroutines comecem imediatamente e o controle seja só dentro delas (comportamento do curso) → semáforo manual.\*/
+/**Se você precisa de prioridade ou ordem específica de execução → SetLimit não te dá isso._/
+/\*\*Se o limite é 1 (execução sequencial) → nem precisa de errgroup; um for simples resolve._/
+
+#### 15 LockFree Programming em Go: Quando Evitar Mutexes é Melhor
+/**Temos a demora por causa do lock em 1000 Counter, é aqui q começa os problema de uso de Lock()*/
+
+https://www.youtube.com/watch?v=8JOrxl0KkDs&list=PLm-xZWCprwYQz7Di62Z93zGHyLC-HkFpb&index=23
+
+/**falaremos de outras forma de trabalhar com conconrrencia mas sem Mutex**/
+/**_Esta aula mostraremos como criar um codigo sem ter tantos Locks no projeto_/
+/\*A base do Mutex é temos varias GoRoutines q alteram a mesma variavel. E temos q criar um mecanismo neste caso Mutex que usa o Lock para que este valor não seja invalido ou com informações erradas ou seja valor desatualizado**/
+
+## Exemplo 01 sem o Mutex e vemos o problema de concorrencia
+
+    /**temos um for onde criaremos 10 Goroutines e cada uma alterará o valor do counter*/
+    /*Fim do programa e contador de tem: 10*/
+    /**Sempre retornará 10 pois a execução é rapida, mas quando fazemos 1000 Goroutines o negocio muda
+    /**Temos a bendita conconrencia**/
+    /**Fim do programa e contador de tem: 985 deveriamos ter 1000*/
+
+## Exemplo 02 usaremos o Mutex q é o tradicional
+/**Normamente para resolver o problema da concorrencia usaremos Mutex**/
+/**Lock Free : Usando Mutex como exemplo padrão*/
+/*Fim do programa e contador de tem: 1000*/
+/**Temos a demora por causa do lock em 1000 Counter, é aqui q comça os problema de uso de Lock()*/
+
+## Exemplo 03  usaremos o Atomic quando for uma var de Int e ref de memoria
+/**Usaremos o Atomic no lugar do lock com a referencia de memoria*/
+/**Lock Free : Usando Mutex como exemplo padrão **/
+/*Fim do programa e contador de tem: 1000 mas com menos tempo*/
+
+## Exemplo 04  usaremos usaremos Lock-Free
+# Como mudar isto ?
+
+/**Porque não usamos um formato assincrono internamente dentro de uma fila?**/
+/**Criaremos uma fila interna com o Atomic*/
+/**O CompareAndSwapPointer só troca o valor de um ponteito, Si o valor for iqual ao valor esperado*/
+/**Ou seja não permite adicionar ou mudar um valor, caso não seja o que foi adicionado*/

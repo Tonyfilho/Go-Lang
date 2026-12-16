@@ -144,7 +144,63 @@ Usando: Bia ← repare: NÃO imprimiu "Criando novo" de novo**/
 
 ### 11 Como lidar com Panics e Recuperar a execução sem perder a integridade do programa ?
 /**Nescaso usaremos o RECOVER*/
-/***Colocaremos o Recover + defer dentro o Metodo, caso haja um Panic, isto volta para Recover e conseguiremos uma nova execcução*/
+/***Colocaremos o  defer + Recover  dentro o Metodo, caso haja um Panic, isto volta para Recover e conseguiremos uma nova execcução*/
 /***Temos a biblioteca como Jingonic q ja usa o Recover Ex: Um Router com Recover, caso o repository quebre com Panic, isto iria repercutir no Service e no Router, e 
 Jingonic seguraria a execução e não deixaria a aplicação terminar*/
+
+### 12 Qual a diferença entre metodos com Receiver por valor e por Ponteiro ? E quais as conseguencias no comportamento do programa ?
+/*Metodo em Go é quando usamos uma Struct junto com uma função, ou seja fica tipada**/
+/**Sem o ponteiro, quando for alterado o Objeto, será feito uma COPIA e não o original*/
+/**Com Ponteiros são evitados COPIAS a alteração sempre será no Original*/
+
+
+### 13 Como interfaces são implementadas implicitamente em Go e como isto afeta a Arquitetura do codigo?
+/**Basicamente temos 1 interface q tem varios metodos e o Go Faz isto Automaticamente desde que use o mesmo NOME  usando a Struct*/
+/**É bem diferente de outras liguagens onde Não usamos a palavra Implements em Go*/
+/**Em Go não preciso dizer que tal sctruct esta implenentando um interface, isto será feito de forma IMPLICITA quando se cria todos os Metodos da Interface*/
+/**No VSCode,podemo ver isto usando a opção Implementação com o botão direito onde vemos todos os metados*/
+
+
+### 14 Como Funciona os CHANNELS em Go e quais são as principais formas de sincronizar GFoRoutines com eles ?
+/**O Channel se comparar com um FIFO ou FILA fica mais fácil entender*/
+/**Pode ser utulizado como um SQS da Ws, pois a ordem q for enviada as mensagens será a ordem que será lida*/
+/**Enviar e receber dados são um BUFFER não bloqueantes*/
+/**Obs. NOmomento que se cria um Channel sem Buffer ou o Channel fica com Buffer cheio passa a ser bloqueate*/
+/**O GErenciamento dos Channels pode ser feito com os Buffers mas com cuidado */
+/**Usamos Channels para gerenciar o envio de Mensagens de uma GoRoutines para outra sinalizando Errors e Sucessos ou Gerencia o Tempo */
+/**No Caso de TEMPO é context que é um Channel com a função de gerenciamento de tempo, para fazer o deadline e cancelamento*/
+
+### 15 Para que serve o pacote CONTEXT e como ele pode ser usado para gerenciar dealines, cancelamentos e propagação de dados?
+/**O Context é IMUTAVEL. Apartir do momento q se cria um contexto ela não muda mais, ha não ser se for criado um contexto apartir do original **/
+/**Não se cria um contexto de cancelamento, no context temos a função de cancelamento e todos q receberem o Context por Paramentro receberão este cancelamento*/
+/**Em Go é boa pratica receber o conntext como o 1º paramento nos metodos*/
+# No momento q criar um Contexte quem o  receber por paramentro e seja chamado CANCEL, Todos terão seu metodo em execução cancelado. È assim que é refenciado o cancelamento e a deadline, como é IMUTÁVEL mesmo quem REFEZ o contexto receberá um CANCEL caso seja chamado em outra parte da aplicação
+/**È assim q o Context trabalha enviando um SINAL ou uma mensagem e todos q estão usando o Context receberão.*/
+
+### 16 Defer, como funciona e em que situações é crusial p enviar  Leaks de recursos ?
+/**o Defer() é a função q faz com que quem recebe tenha como objetivo ter a execução deixada para ultima linha do codigo, independente de onde estiver no seu codigo*/
+# Obs: O Defer() tem comportamento de LIFO ou PILHA, ou seja caso haja 3 Defer()  em seguencia o 3º será executado 1º
+/**Ele pode evitar LEaks de Recursos Ex:Assim q conectarmos em uma DB, posso chamar o Defer() p fechar a conexão*/
+/**Ele pode evitar LEaks de Recursos em test Container onde assim q acabe o test, uso o Defer() p fechar o test*/
+
+### 17 Como  implementar o Injeção de Dependencia em Go e como garantir testabilidade e baixo acoplamento ?
+/**É morasa, pois temos q criar Metodos Contrutores q retornam um Extruct, ou seja usamos paramentros e construtores*/
+/**Popdemos usar uma biblioteca como Google Wire, q usa Reflection em Go p saber quais variaveis ja foram inicialiados e quais construtores precisam delas inicializadas*/
+
+### 18 Como o pacote SYNC pode ser usado p regerenciar concorrencia e quais são as principais primitivos q ele oferece ?
+/**Temos o Once(), Condition() e o WaitGroup() e o Mutex()*/
+# Mutex() é usando como lock() e Unlock() evitando a concorrencia.
+# WaitGroup() é usado para notificar varias GoRoutines q algo precisa ser terminado, ou seja criar 20 GoRoutines ao invez de criar um time p esperar e execução das 20, recemos 20 Sinais de Done(), desta forma terminaremos o codigo sabendo tods termiram de executar.
+# Once() q faz uma UNICA inicialização e ao inves de q permite q somente 1 variavel se inicializada, parecida com Sington
+# Conde() q envia notificações em massa para vais GoRoutines, parecido com Channel
+
+### 19 Como Go trata operações de TEMPO(Times, DeadLines e TimeOuts) e quais são os principais padrões p usa los corretamente?
+# Time oferece o Ticker() e o After().
+/*O After() permite colocar um timer para enviar uma notificação ou faça algo 1 Vez.. Praticamente isto viram o Channel q retorna uma mensagem quando determinado tempo passar**/
+/*O Ticker() É um After repetido, caso coloque 20Seg, a cada 20 Seg ele executa**/
+
+### 20 Quais as melhores práticas p escrever testes concorrentes em Go e evitar falsos positivos ou negativos
+/**Temos em Go o Test.T e dentro da variavel "t" temos a função Perlol() . Isto faz com seus condigo seja executados de forma paralela e concorrente*/
+/**Para evitar falso positivo ou resconditions, executamos com flag -RACE */
+/**Conseguimos isolar os dados destass vaiaveis como temos vais tests executando so mesmo tempo, podemos por uma variavel compartilhada e todos os teste executando o mesmo tempo para evitar isto colocamos um varivel de contexto LOCAL dentro dos tests e com isto evitamos variaveis compartilhada com calores inconsistentes entre execuçções*/
 

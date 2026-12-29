@@ -27,5 +27,6 @@ func main() {
 	fmt.Println("O (log n) - Complexidade de tempo logarítmica")
 	fmt.Println("Busca binária em um array ordenado retornando índice 2:", buscaBinaria([]int{1, 2, 3, 4, 5}, 3))
 	fmt.Println("Busca binária em um array ordenado não encontrado:", buscaBinaria([]int{1, 2, 3, 4, 5}, 6))
+	fmt.Println("O (log n) - Cada passo divide o problema pela metade. Clássico: busca binária.")
 
 }

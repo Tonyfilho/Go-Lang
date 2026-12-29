@@ -253,11 +253,9 @@ ficando ==> O(n(quadrado))
 
 /\*_Porque a diferença explode quando n fica grande. Olhe esta tabela (nº de operações aproximado):_/
 
-# Imagem 06
+# Imagem 06 O(1)--Tempo Constantes
 
 ## As classes mais comuns (da melhor para a pior)
-
-# O(1)--Tempo Constantes
 
 /**O tempo não depende do tamanho da entrada. Sempre a mesma coisa.*/
 /***Tb é O(1)/_
@@ -265,10 +263,24 @@ ficando ==> O(n(quadrado))
 /**Append quando há capacidade sobrando\*/
 /**Len(s)\*/
 
-# Imagem 07 O(log n) — logarítmico
+# Imagem 07 O(log n) — Logarítmico
 
 /**Cada passo divide o problema pela metade. Clássico: busca binária.\*/
 /**Com 1 milhão de elementos, faz no máximo 20 comparações (porque 2²⁰ ≈ 1 milhão). Muito rápido._/
 /* Saida /*
 /**Busca binária em um array ordenado retornando índice 2: 2
 Busca binária em um array ordenado não encontrado: -1**/
+
+# Imagem 08 O(n) — Linear
+/**O tempo cresce proporcional ao tamanho. Você percorre cada elemento uma vez.*/
+/**saida*/
+/**Soma de todos os elementos em uma slice: 15*/
+
+# Imagem 09 O(n log n) — Quase Linear
+/**Aparece em ordenação eficiente (merge sort, quicksort no caso médio, sort.Slice do Go).*/
+/**Você não vê o n log n no código — está dentro da biblioteca. Mas é o custo de ordenar.*/
+
+# Imagem 10 O(n ao Quadrado) — O(n²) — quadrático
+/**Loop dentro de loop, cada um percorrendo n.**/
+
+

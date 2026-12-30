@@ -282,5 +282,36 @@ Busca binária em um array ordenado não encontrado: -1**/
 
 # Imagem 10 O(n ao Quadrado) — O(n²) — quadrático
 /**Loop dentro de loop, cada um percorrendo n.**/
+/**Se n = 1.000, faz ~500.000 comparações. Se n = 10.000, faz ~50 milhões. Dói.*/
+
+# Imagem 11 O(2ⁿ) — exponencial  
+/**Cada elemento dobra o trabalho. Exemplo: Fibonacci recursivo ingênuo.*/
+/**. O que é uma "tupla"?
+Uma tupla é apenas um conjunto de valores agrupados, na ordem em que aparecem. Não é um tipo especial de dado — é só uma forma de dizer "vários valores juntos, em sequência".
+*/
 
 
+/**Em Go não existe um tipo "tupla" como em Python. O que existe é a atribuição múltipla (multiple assignment): você pode atribuir vários valores a várias variáveis de uma vez só, separados por vírgula:**/
+# a, b = b, a+b
+/** multiple assignment.**/
+/**Aqui, o lado direito (b, a+b) é uma "lista de valores" e o lado esquerdo (a, b) é uma "lista de variáveis". O Go chama isso de atribuição paralela ou atribuição simultânea. Quando eu disse "tupla" antes, foi só uma forma informal de me referir a esse par de valores (b, a+b). Desculpa pela confusão — o termo técnico em Go é multiple assignment.**/
+
+# 2. Por que a, b = b, a+b funciona e a = b; b = a+b não?
+## A regra de ouro do Go
+/**Primeiro avalia TODOS os valores do lado direito (usando os valores antigos das variáveis).
+Só depois atribui esses valores às variáveis do lado esquerdo.
+Ou seja, é como se o Go guardasse os resultados "numa gaveta" antes de mexer nas variáveis.*/
+# Exemplo concreto: a = 2, b = 3
+/**Queremos que o novo a vire 3 (o antigo b) e o novo b vire 5 (2+3).*/
+/**Fase 1 — avaliar o lado direito (com os valores antigos):*/
+# b → 3
+# a+b → 2 + 3 → 5
+/**Os valores ficam "guardados": [3, 5]*/
+/**Fase 2 — atribuir:*/
+# a = 3
+# b = 5
+/**Resultado: a = 3, b = 5 ✅*/
+
+/*❌ Com duas linhas separadas**/
+/**O problema é que a linha 2 usa o novo valor de a (que já foi sobrescrito), e não o antigo.*/
+# Imagem 12 e 12B
